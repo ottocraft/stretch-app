@@ -47,6 +47,8 @@ button,.btn{border:0;background:var(--pitch);color:#fff;font-weight:700;padding:
 .btn{display:block;text-align:center;text-decoration:none;margin-top:10px}
 .month button{background:none;color:var(--ink);font-size:26px;width:48px;padding:0}
 #saveVideo{width:100%;margin-top:10px}
+#cal .done{cursor:pointer}
+#calMsg{text-align:center;margin-top:12px}
 :focus-visible{outline:3px solid #f5b800;outline-offset:2px}
 details{margin-top:16px}summary{padding:10px 0;font-weight:700;cursor:pointer}
 ol{padding-left:1.5em;margin:0}li{margin-bottom:10px}
@@ -69,6 +71,7 @@ ol{padding-left:1.5em;margin:0}li{margin-bottom:10px}
     </div>
     <p id="count"></p>
     <div id="cal"></div>
+    <p class="msg" id="calMsg" role="status">丸を押すと、その日の丸だけ消せます。</p>
   </section>
   <section>
     <h2>設定</h2>
@@ -125,7 +128,8 @@ function draw() {
     const week = ['sun', '', '', '', '', '', 'sat'][new Date(y, m, d).getDay()];
     html += `<div class="${ok ? 'done' : ''} ${k === todayKey() ? 'now' : ''} ${week}"` +
       (d === 1 ? ` style="grid-column-start:${first.getDay() + 1}"` : '') +
-      ` aria-label="${d}日${ok ? ' できた' : ''}">${d}</div>`;
+      (ok ? ` data-day="${k}" role="button" tabindex="0"` : '') +
+      ` aria-label="${d}日${ok ? ' できた。押すと丸を消せます' : ''}">${d}</div>`;
   }
   $('cal').innerHTML = html;
 }
@@ -196,6 +200,20 @@ setLink();
 
 $('prev').onclick = () => { offset--; draw(); };
 $('next').onclick = () => { if (offset < 0) offset++; draw(); };
+// 丸を押すと、その日の丸だけ消す
+function clearDay(k) {
+  if (!k) return;
+  const [, m, d] = k.split('-').map(Number);
+  if (!confirm(`${m}月${d}日の丸を消しますか？`)) return;
+  const rest = done.filter(x => x !== k);
+  const ok = save('done', rest);
+  if (ok) { done = rest; draw(); }
+  $('calMsg').textContent = ok ? `${m}月${d}日の丸を消しました。` : '消せませんでした。Safariのプライベートモードを切ってください。';
+}
+$('cal').onclick = e => clearDay(e.target.dataset.day);
+$('cal').onkeydown = e => {
+  if (e.target.dataset.day && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clearDay(e.target.dataset.day); }
+};
 // 開いたまま次の日になったとき
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && shownDay !== todayKey()) { shownDay = todayKey(); offset = 0; draw(); showVideo(); }
