@@ -49,6 +49,17 @@ button,.btn{border:0;background:var(--pitch);color:#fff;font-weight:700;padding:
 #saveVideo{width:100%;margin-top:10px}
 #cal .done{cursor:pointer}
 #calMsg{text-align:center;margin-top:12px}
+#stamp{width:min(320px,88vw);padding:28px 20px 20px;border:0;border-radius:20px;background:#fffdf3;color:var(--ink);text-align:center}
+#stamp::backdrop{background:rgba(6,51,28,.75)}
+#stamp div{width:200px;height:200px;margin:0 auto;border:10px solid var(--red);border-radius:50%;color:#c0211a;display:grid;place-content:center;transform:rotate(-8deg)}
+#stamp b{font-size:40px;line-height:1.2}
+#stamp p{font-size:18px;font-weight:700;margin:18px 0 12px}
+#stamp button{width:100%}
+#stamp[open] div{animation:stamp .6s ease-out}
+#cal .pop::after{animation:pop .7s ease-out}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-24deg);opacity:0}60%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:rotate(-8deg)}}
+@keyframes pop{0%{transform:scale(3);opacity:0}60%{transform:scale(.85);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){#stamp[open] div,#cal .pop::after{animation:none}}
 :focus-visible{outline:3px solid #f5b800;outline-offset:2px}
 details{margin-top:16px}summary{padding:10px 0;font-weight:700;cursor:pointer}
 ol{padding-left:1.5em;margin:0}li{margin-bottom:10px}
@@ -98,6 +109,11 @@ ol{padding-left:1.5em;margin:0}li{margin-bottom:10px}
     <p class="msg" id="urlMsg" role="status"></p>
   </section>
 </main>
+<dialog id="stamp" aria-labelledby="stampDay">
+  <div><span id="stampDay"></span><b>できた！</b></div>
+  <p id="stampCount"></p>
+  <button id="stampClose">カレンダーを見る</button>
+</dialog>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -140,7 +156,22 @@ function markToday() {
   offset = 0;
   draw();
   $('note').textContent = ok ? 'おつかれさま！今日に丸がつきました。' : '丸を保存できませんでした。Safariのプライベートモードを切ってください。';
+  if (ok) showStamp(k);
 }
+// 見終わったら大きなスタンプを出し、閉じたらカレンダーの今日にも押す
+function showStamp(k) {
+  const [, m, d] = k.split('-').map(Number);
+  $('stampDay').textContent = `${m}月${d}日`;
+  $('stampCount').textContent = `今月は${done.filter(x => x.startsWith(k.slice(0, 8))).length}日できました。`;
+  if (!$('stamp').open) $('stamp').showModal();
+}
+$('stampClose').onclick = () => $('stamp').close();
+$('stamp').onclose = () => {
+  const cell = $('cal').querySelector('.now');
+  if (!cell) return;
+  cell.scrollIntoView({ block: 'center' });
+  cell.classList.add('pop');
+};
 
 // 動画
 function videoId(text) {
